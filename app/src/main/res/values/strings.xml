@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">CutStudio</string>
+    <string name="studio_tagline">Pro Multi-Track Video Suite</string>
+    <string name="new_project">New Project</string>
+    <string name="import_media">Import Video / Photo</string>
+    <string name="add_pip">Add PiP Overlay</string>
+    <string name="add_audio">Add Audio Track</string>
+    <string name="export_video">Export</string>
+    <string name="auto_subtitles">AI Auto Subtitles</string>
+    <string name="ai_color_grade">AI Color Grade</string>
+    <string name="all_tools_badge">200+ Pro Tools</string>
+    <string name="empty_projects_title">Your Editing Suite Awaits</string>
+    <string name="empty_projects_subtitle">Pick clips from your device or start a blank multi-track canvas with AI auto-subtitles, keyframes, chroma key, and 4K export.</string>
+    <string name="voice_perm_rationale">Microphone permission is required to record live voiceovers directly onto your timeline.</string>
+</resources>

@@ -1,0 +1,6 @@
+{
+  "name": "CutStudio",
+  "description": "Multi-track mobile video editor with 200+ tools, AI auto-subtitles (50+ styles), AI color grading, PiP, masking, keyframes, chroma key, voice changer, audio mixing, and 4K export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
