@@ -59,14 +59,29 @@ jobs:
               -dname "CN=Android Debug,O=Android,C=US"
           fi
 
-      - name: Grant execute permission for Gradle wrapper
-        run: chmod +x gradlew
-
-      - name: Set up Gradle
+      - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v4
 
       - name: Build CutStudio APK
-        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+        shell: bash
+        run: |
+          set -euo pipefail
+          JVM_ARGS="-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8"
+          if [ -f ./gradlew ] && [ -f gradle/wrapper/gradle-wrapper.jar ]; then
+            echo "Using repository Gradle wrapper..."
+            chmod +x ./gradlew
+            ./gradlew :app:assembleDebug --no-daemon --stacktrace -Dorg.gradle.jvmargs="$JVM_ARGS"
+          else
+            echo "Gradle wrapper missing from repository; provisioning Gradle from gradle-wrapper.properties..."
+            DIST_URL="$(grep -E '^distributionUrl=' gradle/wrapper/gradle-wrapper.properties | cut -d'=' -f2- | sed 's/\\:/:/g' | tr -d '\r')"
+            echo "Downloading $DIST_URL..."
+            curl -fsSL "$DIST_URL" -o /tmp/gradle.zip
+            rm -rf /tmp/gradle-dist
+            unzip -q -o /tmp/gradle.zip -d /tmp/gradle-dist
+            GRADLE_BIN="$(find /tmp/gradle-dist -maxdepth 3 -name gradle -type f | head -n 1)"
+            chmod +x "$GRADLE_BIN"
+            "$GRADLE_BIN" :app:assembleDebug --no-daemon --stacktrace -Dorg.gradle.jvmargs="$JVM_ARGS"
+          fi
 
       - name: Verify APK output
         shell: bash
