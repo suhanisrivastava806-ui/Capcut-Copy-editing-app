@@ -274,7 +274,7 @@ fun VideoPreviewCanvas(
                         AsyncImage(
                             model = Uri.parse(activeClip.uriString),
                             contentDescription = activeClip.displayName,
-                            contentScale = ContentScale.Crop,
+                            contentScale = ContentScale.Fit,
                             colorFilter = ColorFilter.colorMatrix(colorMatrix),
                             modifier = mediaModifier
                         )
@@ -284,7 +284,7 @@ fun VideoPreviewCanvas(
                                 factory = { ctx ->
                                     PlayerView(ctx).apply {
                                         useController = false
-                                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                                         player = exoPlayer
                                         layoutParams = ViewGroup.LayoutParams(
                                             ViewGroup.LayoutParams.MATCH_PARENT,
@@ -295,6 +295,9 @@ fun VideoPreviewCanvas(
                                 update = { view ->
                                     if (view.player !== exoPlayer) {
                                         view.player = exoPlayer
+                                    }
+                                    if (view.resizeMode != AspectRatioFrameLayout.RESIZE_MODE_FIT) {
+                                        view.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                                     }
                                 },
                                 modifier = Modifier.fillMaxSize()

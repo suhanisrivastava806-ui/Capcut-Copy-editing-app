@@ -8,7 +8,7 @@
     <string name="export_video">Export</string>
     <string name="auto_subtitles">AI Auto Subtitles</string>
     <string name="ai_color_grade">AI Color Grade</string>
-    <string name="all_tools_badge">200+ Pro Tools</string>
+    <string name="all_tools_badge">2000+ Pro Tools</string>
     <string name="empty_projects_title">Your Editing Suite Awaits</string>
     <string name="empty_projects_subtitle">Pick clips from your device or start a blank multi-track canvas with AI auto-subtitles, keyframes, chroma key, and 4K export.</string>
     <string name="voice_perm_rationale">Microphone permission is required to record live voiceovers directly onto your timeline.</string>

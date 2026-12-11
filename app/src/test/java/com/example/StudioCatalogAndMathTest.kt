@@ -7,6 +7,7 @@ import com.example.data.KeyframeEasing
 import com.example.data.KeyframeProperty
 import com.example.data.SubtitleStylesCatalog
 import com.example.data.TransitionCatalog
+import com.example.data.VideoFxCatalog
 import com.example.data.VoicePresetCatalog
 import com.example.media.KeyframeInterpolator
 import org.junit.Assert.assertEquals
@@ -18,20 +19,23 @@ class StudioCatalogAndMathTest {
     @Test
     fun catalogsMeetRequiredFeatureAndStyleCounts() {
         assertTrue(
-            "Expected 200+ features, found ${FeatureCatalog.allFeatures.size}",
-            FeatureCatalog.allFeatures.size >= 200
+            "Expected 2000+ features, found ${FeatureCatalog.allFeatures.size}",
+            FeatureCatalog.allFeatures.size >= 2000
         )
         assertTrue(
-            "Expected 50+ unique subtitle styles, found ${SubtitleStylesCatalog.styles.size}",
-            SubtitleStylesCatalog.styles.size >= 50
+            "Expected 500+ unique subtitle styles, found ${SubtitleStylesCatalog.styles.size}",
+            SubtitleStylesCatalog.styles.size >= 500
         )
         assertEquals(
             SubtitleStylesCatalog.styles.size,
             SubtitleStylesCatalog.styles.map { it.id }.toSet().size
         )
-        assertTrue(ColorPresetCatalog.presets.size >= 20)
-        assertTrue(TransitionCatalog.presets.size >= 20)
-        assertTrue(VoicePresetCatalog.presets.size >= 14)
+        assertTrue(ColorPresetCatalog.presets.size >= 60)
+        assertTrue(TransitionCatalog.presets.size >= 48)
+        assertTrue(VoicePresetCatalog.presets.size >= 32)
+        assertTrue(VideoFxCatalog.presets.size >= 36)
+        assertTrue(SubtitleStylesCatalog.byId("sig_live_pink_pill").activeWordBgColor != null)
+        assertTrue(SubtitleStylesCatalog.byId("sig_pick_pink_pill").activeWordBgColor != null)
     }
 
     @Test

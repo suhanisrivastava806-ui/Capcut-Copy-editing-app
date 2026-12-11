@@ -7,6 +7,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +15,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,20 +27,28 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.FormatSize
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -78,12 +92,22 @@ fun SubtitlesPanel(
     var spokenNotes by remember { mutableStateOf("") }
     var selectedLang by remember { mutableStateOf("English") }
     var selectedCategory by remember { mutableStateOf(SubtitleStyleCategory.ALL) }
+    var styleSearchQuery by remember { mutableStateOf("") }
     var manualText by remember { mutableStateOf("") }
+    var showFullStyleSheet by remember { mutableStateOf(false) }
 
     val selectedCue = cues.firstOrNull { it.id == selectedCueId }
-    val filteredStyles = remember(selectedCategory) {
-        if (selectedCategory == SubtitleStyleCategory.ALL) SubtitleStylesCatalog.styles
-        else SubtitleStylesCatalog.styles.filter { it.category == selectedCategory }
+    val filteredStyles = remember(selectedCategory, styleSearchQuery) {
+        val byCat = if (selectedCategory == SubtitleStyleCategory.ALL) {
+            SubtitleStylesCatalog.styles
+        } else {
+            SubtitleStylesCatalog.styles.filter { it.category == selectedCategory }
+        }
+        if (styleSearchQuery.isBlank()) byCat
+        else byCat.filter {
+            it.name.contains(styleSearchQuery, ignoreCase = true) ||
+                it.category.label.contains(styleSearchQuery, ignoreCase = true)
+        }
     }
 
     Column(
@@ -205,17 +229,80 @@ fun SubtitlesPanel(
             }
         }
 
-        // 54 Unique Subtitle Styles Gallery
-        Text(
-            text = "Subtitle Style Gallery (${SubtitleStylesCatalog.styles.size} Unique Styles)",
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary
-        )
+        // Captions-style 2-Column Subtitle Styles Gallery (540+ Unique Styles)
         Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth()
         ) {
-            SubtitleStyleCategory.entries.forEach { cat ->
+            Text(
+                text = "Subtitle Styles (${SubtitleStylesCatalog.styles.size})",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
+            TextButton(onClick = { showFullStyleSheet = true }) {
+                Icon(Icons.Default.GridView, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                Text("Browse All")
+            }
+        }
+
+        // Quick Captions-style Toolbar (Word Pill / Font / Color / Scale)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+        ) {
+            FilterChip(
+                selected = selectedCategory == SubtitleStyleCategory.WORD_PILL,
+                onClick = {
+                    selectedCategory = if (selectedCategory == SubtitleStyleCategory.WORD_PILL) {
+                        SubtitleStyleCategory.ALL
+                    } else {
+                        SubtitleStyleCategory.WORD_PILL
+                    }
+                },
+                leadingIcon = { Icon(Icons.Default.Palette, contentDescription = null, modifier = Modifier.size(14.dp)) },
+                label = { Text("Word Pill") }
+            )
+            FilterChip(
+                selected = selectedCategory == SubtitleStyleCategory.EDITORIAL,
+                onClick = {
+                    selectedCategory = if (selectedCategory == SubtitleStyleCategory.EDITORIAL) {
+                        SubtitleStyleCategory.ALL
+                    } else {
+                        SubtitleStyleCategory.EDITORIAL
+                    }
+                },
+                leadingIcon = { Icon(Icons.Default.FormatSize, contentDescription = null, modifier = Modifier.size(14.dp)) },
+                label = { Text("Aa Serif") }
+            )
+            if (selectedCue != null) {
+                FilterChip(
+                    selected = false,
+                    onClick = {
+                        val nextScale = if (selectedCue.fontSizeScale >= 1.5f) 0.9f else selectedCue.fontSizeScale + 0.15f
+                        onUpdateCue(selectedCue.id) { it.copy(fontSizeScale = nextScale) }
+                    },
+                    label = { Text("A+ ${(selectedCue.fontSizeScale * 100).toInt()}%") }
+                )
+            }
+        }
+
+        OutlinedTextField(
+            value = styleSearchQuery,
+            onValueChange = { styleSearchQuery = it },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
+            placeholder = { Text("Search ${SubtitleStylesCatalog.styles.size} styles (e.g. Pill, Violet, Script)...") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            items(SubtitleStyleCategory.entries, key = { it.name }) { cat ->
                 FilterChip(
                     selected = selectedCategory == cat,
                     onClick = { selectedCategory = cat },
@@ -224,45 +311,153 @@ fun SubtitlesPanel(
             }
         }
 
-        Row(
+        // 2-Column "Pick a style" Card Grid matching the reference UI
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                .height(264.dp)
         ) {
-            filteredStyles.forEach { spec ->
+            items(filteredStyles, key = { it.id }) { spec ->
                 val isSelected = spec.id == activeStyleId
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .width(126.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF0A0C12))
-                        .border(
-                            width = if (isSelected) 2.dp else 1.dp,
-                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                            shape = RoundedCornerShape(12.dp)
-                        )
-                        .clickable { onApplyStyleToAll(spec.id) }
-                        .padding(8.dp)
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.height(44.dp).fillMaxWidth()
-                    ) {
-                        StyledSubtitleOverlay(
-                            text = "STYLE",
-                            styleId = spec.id,
-                            fontSizeScale = 0.72f
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = spec.name,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (isSelected) MaterialTheme.colorScheme.primary else Color.White,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                SubtitleStyleGridCard(
+                    spec = spec,
+                    isSelected = isSelected,
+                    onClick = { onApplyStyleToAll(spec.id) }
+                )
+            }
+        }
+    }
+
+    if (showFullStyleSheet) {
+        FullSubtitleStylePickerSheet(
+            styles = filteredStyles,
+            activeStyleId = activeStyleId,
+            selectedCategory = selectedCategory,
+            searchQuery = styleSearchQuery,
+            onSearchChange = { styleSearchQuery = it },
+            onCategoryChange = { selectedCategory = it },
+            onSelectStyle = {
+                onApplyStyleToAll(it)
+                showFullStyleSheet = false
+            },
+            onDismiss = { showFullStyleSheet = false }
+        )
+    }
+}
+
+@Composable
+private fun SubtitleStyleGridCard(
+    spec: com.example.data.SubtitleStyleSpec,
+    isSelected: Boolean,
+    onClick: () -> Unit
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color(0xFF151821))
+            .border(
+                width = if (isSelected) 2.dp else 1.dp,
+                color = if (isSelected) MaterialTheme.colorScheme.primary else Color(0xFF262A36),
+                shape = RoundedCornerShape(14.dp)
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 10.dp)
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.height(50.dp).fillMaxWidth()
+        ) {
+            StyledSubtitleOverlay(
+                text = spec.previewSample,
+                styleId = spec.id,
+                progressInCue = 0.72f,
+                fontSizeScale = 0.72f
+            )
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = spec.name,
+            style = MaterialTheme.typography.labelSmall,
+            color = if (isSelected) MaterialTheme.colorScheme.primary else Color(0xFFB4BCD0),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FullSubtitleStylePickerSheet(
+    styles: List<com.example.data.SubtitleStyleSpec>,
+    activeStyleId: String,
+    selectedCategory: SubtitleStyleCategory,
+    searchQuery: String,
+    onSearchChange: (String) -> Unit,
+    onCategoryChange: (SubtitleStyleCategory) -> Unit,
+    onSelectStyle: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = Color(0xFF0D0F16)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(560.dp)
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column {
+                    Text("Pick a Caption Style", style = MaterialTheme.typography.titleLarge, color = Color.White)
+                    Text("${styles.size} styles available", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                }
+                IconButton(onClick = onDismiss) {
+                    Icon(Icons.Default.Close, contentDescription = "Close style picker", tint = Color.White)
+                }
+            }
+
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = onSearchChange,
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                placeholder = { Text("Search styles...") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(SubtitleStyleCategory.entries, key = { it.name }) { cat ->
+                    FilterChip(
+                        selected = selectedCategory == cat,
+                        onClick = { onCategoryChange(cat) },
+                        label = { Text(cat.label) }
+                    )
+                }
+            }
+
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                contentPadding = PaddingValues(bottom = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                items(styles, key = { it.id }) { spec ->
+                    SubtitleStyleGridCard(
+                        spec = spec,
+                        isSelected = spec.id == activeStyleId,
+                        onClick = { onSelectStyle(spec.id) }
                     )
                 }
             }
@@ -284,7 +479,7 @@ fun ColorAndTransitionsPanel(
     onDismissAiBanner: () -> Unit
 ) {
     if (clip == null && !isTransitionsMode) {
-        EmptyInspectorHint("Select a video or photo clip to run AI Color Grading or apply 24 LUT presets.")
+        EmptyInspectorHint("Select a video or photo clip to run AI Color Grading or apply ${ColorPresetCatalog.presets.size} LUT presets.")
         return
     }
 
@@ -327,17 +522,17 @@ fun ColorAndTransitionsPanel(
                 )
             }
 
-            Text("24 Cinematic LUT Presets", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
+            Text("${ColorPresetCatalog.presets.size} Cinematic LUT Presets", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                ColorPresetCatalog.presets.forEach { preset ->
+                items(ColorPresetCatalog.presets, key = { it.id }) { preset ->
                     val selected = clip.colorGrade.presetId == preset.id
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier
-                            .width(82.dp)
+                            .width(86.dp)
                             .clip(RoundedCornerShape(10.dp))
                             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                             .border(
@@ -376,12 +571,12 @@ fun ColorAndTransitionsPanel(
         } else {
             // Transitions & Video FX
             if (clip != null) {
-                Text("20 Clip Transition Presets", style = MaterialTheme.typography.titleMedium)
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                Text("${TransitionCatalog.presets.size} Clip Transition Presets", style = MaterialTheme.typography.titleMedium)
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    TransitionCatalog.presets.forEach { t ->
+                    items(TransitionCatalog.presets, key = { it.id }) { t ->
                         FilterChip(
                             selected = clip.transitionInId == t.id,
                             onClick = { onUpdateClip { it.copy(transitionInId = t.id) } },
@@ -398,12 +593,12 @@ fun ColorAndTransitionsPanel(
                 )
             }
 
-            Text("14 Real-Time Video FX Overlays", style = MaterialTheme.typography.titleMedium)
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
+            Text("${VideoFxCatalog.presets.size} Real-Time Video FX Overlays", style = MaterialTheme.typography.titleMedium)
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                VideoFxCatalog.presets.forEach { fx ->
+                items(VideoFxCatalog.presets, key = { it.id }) { fx ->
                     val selected = globalFxId == fx.id
                     Column(
                         modifier = Modifier

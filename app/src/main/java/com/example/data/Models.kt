@@ -193,6 +193,7 @@ enum class SubtitleAnimType(val label: String) {
     NONE("Static"),
     POP("Bounce Pop"),
     KARAOKE("Karaoke"),
+    WORD_PILL("Word Pill"),
     TYPEWRITER("Typewriter"),
     SLIDE_UP("Slide Up"),
     GLOW_PULSE("Glow Pulse"),

@@ -164,6 +164,17 @@ class FirebaseAiStudioService(private val context: Context) {
         return withTimeout(FALLBACK_TIMEOUT_MS) { block(fallback) }
     }
 
+    private fun ensureFirebaseInitialized() {
+        if (com.google.firebase.FirebaseApp.getApps(context).isEmpty()) {
+            com.google.firebase.FirebaseApp.initializeApp(context)
+        }
+        if (com.google.firebase.FirebaseApp.getApps(context).isEmpty()) {
+            throw IllegalStateException(
+                "Firebase is not configured in this APK build (google-services.json missing). Add GOOGLE_SERVICES_JSON to GitHub Secrets or build the APK from AI Studio."
+            )
+        }
+    }
+
     suspend fun generateAutoSubtitles(
         videoUri: String?,
         totalDurationMs: Long,
@@ -171,6 +182,7 @@ class FirebaseAiStudioService(private val context: Context) {
         spokenNotes: String,
         styleId: String
     ): List<SubtitleCue> {
+        ensureFirebaseInitialized()
         val sampleFrames = withContext(Dispatchers.IO) {
             extractSampleFrames(videoUri, totalDurationMs, maxFrames = 3)
         }
@@ -237,6 +249,7 @@ class FirebaseAiStudioService(private val context: Context) {
         cues: List<SubtitleCue>,
         targetLanguage: String
     ): List<SubtitleCue> {
+        ensureFirebaseInitialized()
         if (cues.isEmpty()) return emptyList()
         val inputJson = JSONArray().apply {
             cues.forEach { cue ->
@@ -271,6 +284,7 @@ class FirebaseAiStudioService(private val context: Context) {
         videoUri: String?,
         moodPrompt: String
     ): ColorGradeSettings {
+        ensureFirebaseInitialized()
         val frame = withContext(Dispatchers.IO) {
             extractSampleFrames(videoUri, 4000L, maxFrames = 1).firstOrNull()
         }

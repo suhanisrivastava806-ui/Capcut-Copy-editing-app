@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -186,18 +187,18 @@ fun AudioMixerPanel(
             }
         }
 
-        // 14 Voice Changer Presets
+        // 32 Voice Changer Presets
         val currentVoiceId = activeAudio?.voiceEffectId ?: activeClip?.voiceEffectId ?: "natural"
-        Text("14 Voice Changer FX", style = MaterialTheme.typography.titleMedium)
-        Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
+        Text("${VoicePresetCatalog.presets.size} Voice Changer FX", style = MaterialTheme.typography.titleMedium)
+        LazyRow(
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            VoicePresetCatalog.presets.forEach { preset ->
+            items(VoicePresetCatalog.presets, key = { it.id }) { preset ->
                 val selected = currentVoiceId == preset.id
                 Column(
                     modifier = Modifier
-                        .width(114.dp)
+                        .width(120.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                         .border(
@@ -219,7 +220,7 @@ fun AudioMixerPanel(
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(preset.name, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    Text(preset.description, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                    Text(preset.description, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -462,10 +463,13 @@ fun AllFeaturesSheet(
     onDismiss: () -> Unit
 ) {
     var query by remember { mutableStateOf("") }
+    var selectedCategory by remember { mutableStateOf("All") }
     val all = FeatureCatalog.allFeatures
-    val filtered = remember(query) {
-        if (query.isBlank()) all
-        else all.filter {
+    val categories = remember(all) { listOf("All") + all.map { it.category }.distinct() }
+    val filtered = remember(query, selectedCategory) {
+        val byCat = if (selectedCategory == "All") all else all.filter { it.category == selectedCategory }
+        if (query.isBlank()) byCat
+        else byCat.filter {
             it.name.contains(query, ignoreCase = true) ||
                 it.category.contains(query, ignoreCase = true) ||
                 it.description.contains(query, ignoreCase = true)
@@ -476,7 +480,7 @@ fun AllFeaturesSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(540.dp)
+                .height(580.dp)
                 .padding(horizontal = 16.dp)
         ) {
             Row(
@@ -486,7 +490,11 @@ fun AllFeaturesSheet(
             ) {
                 Column {
                     Text("Pro Toolbox Directory", style = MaterialTheme.typography.titleLarge)
-                    Text("${all.size} built-in creator tools & presets", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                    Text(
+                        "${filtered.size} of ${all.size} built-in creator tools & presets",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
                 }
                 IconButton(onClick = onDismiss) {
                     Icon(Icons.Default.Close, contentDescription = "Close toolbox")
@@ -497,10 +505,23 @@ fun AllFeaturesSheet(
                 value = query,
                 onValueChange = { query = it },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                placeholder = { Text("Search 200+ tools (e.g. Chroma, 4K, Karaoke, Keyframe)") },
+                placeholder = { Text("Search 2000+ tools (e.g. Chroma, 4K, Karaoke, Keyframe)") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
+            Spacer(modifier = Modifier.height(8.dp))
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                items(categories, key = { it }) { cat ->
+                    FilterChip(
+                        selected = selectedCategory == cat,
+                        onClick = { selectedCategory = cat },
+                        label = { Text(cat) }
+                    )
+                }
+            }
             Spacer(modifier = Modifier.height(8.dp))
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(8.dp),

@@ -7,7 +7,10 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,6 +25,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Path
@@ -32,6 +36,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
@@ -41,12 +46,12 @@ import com.example.data.ColorGradeSettings
 import com.example.data.MaskConfig
 import com.example.data.MaskShape
 import com.example.data.SubtitleAnimType
-import com.example.data.SubtitleStyleSpec
 import com.example.data.SubtitleStylesCatalog
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StyledSubtitleOverlay(
     text: String,
@@ -84,36 +89,38 @@ fun StyledSubtitleOverlay(
         displayText
     }
 
-    val words = shownText.split(" ")
+    val words = shownText.split(" ").filter { it.isNotEmpty() }.ifEmpty { listOf(shownText) }
     val activeWordIdx = (progressInCue * words.size).toInt().coerceIn(0, (words.size - 1).coerceAtLeast(0))
 
-    val annotated = buildAnnotatedString {
-        words.forEachIndexed { idx, w ->
-            val color = when {
-                style.animation == SubtitleAnimType.KARAOKE && idx <= activeWordIdx -> style.highlightColor
-                style.animation == SubtitleAnimType.POP && idx == activeWordIdx -> style.highlightColor
-                else -> style.textColor
-            }
-            withStyle(SpanStyle(color = color)) {
-                append(w)
-            }
-            if (idx < words.lastIndex) append(" ")
-        }
-    }
-
     val baseFontSize = (18f * fontSizeScale).coerceIn(11f, 34f).sp
+    val fontWeight = if (style.bold) FontWeight.Bold else FontWeight.Medium
+    val fontStyle = if (style.italic) FontStyle.Italic else FontStyle.Normal
+
     val bgMod = if (style.backgroundColor != null) {
-        Modifier
-            .clip(RoundedCornerShape(style.cornerRadiusDp.dp))
-            .background(style.backgroundColor)
+        val shape = RoundedCornerShape(style.cornerRadiusDp.dp)
+        val base = Modifier.clip(shape)
+        val colored = if (style.backgroundSecondaryColor != null) {
+            base.background(
+                Brush.linearGradient(
+                    listOf(style.backgroundColor, style.backgroundSecondaryColor)
+                )
+            )
+        } else {
+            base.background(style.backgroundColor)
+        }
+        colored
             .let { m ->
                 if (style.borderColor != null) {
-                    m.border(1.5.dp, style.borderColor, RoundedCornerShape(style.cornerRadiusDp.dp))
+                    m.border(1.5.dp, style.borderColor, shape)
                 } else m
             }
-            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .padding(horizontal = 10.dp, vertical = 5.dp)
     } else {
-        Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+        Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+    }
+
+    val shadow = style.shadowColor?.let {
+        Shadow(color = it, offset = Offset(0f, 2f), blurRadius = style.shadowBlur)
     }
 
     Box(
@@ -124,36 +131,110 @@ fun StyledSubtitleOverlay(
             .alpha(animAlpha)
             .then(bgMod)
     ) {
-        val shadow = style.shadowColor?.let {
-            Shadow(color = it, offset = Offset(0f, 2f), blurRadius = style.shadowBlur)
-        }
+        if (style.activeWordBgColor != null) {
+            val pillShape = RoundedCornerShape(7.dp)
+            val pillBrush = if (style.activeWordBgSecondaryColor != null) {
+                Brush.linearGradient(listOf(style.activeWordBgColor, style.activeWordBgSecondaryColor))
+            } else {
+                Brush.linearGradient(listOf(style.activeWordBgColor, style.activeWordBgColor))
+            }
 
-        if (style.strokeColor != null && style.strokeWidthPx > 0f) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                words.forEachIndexed { idx, word ->
+                    val isActive = idx == activeWordIdx
+                    val wordTextColor = if (isActive) {
+                        style.activeWordTextColor ?: style.highlightColor
+                    } else {
+                        style.textColor
+                    }
+                    val pillMod = if (isActive) {
+                        Modifier
+                            .clip(pillShape)
+                            .background(pillBrush)
+                            .padding(horizontal = 5.dp, vertical = 1.dp)
+                    } else {
+                        Modifier.padding(horizontal = 1.dp, vertical = 1.dp)
+                    }
+
+                    Box(contentAlignment = Alignment.Center, modifier = pillMod) {
+                        if (!isActive && style.strokeColor != null && style.strokeWidthPx > 0f) {
+                            Text(
+                                text = word,
+                                style = TextStyle(
+                                    fontFamily = style.fontFamily,
+                                    fontWeight = fontWeight,
+                                    fontStyle = fontStyle,
+                                    fontSize = baseFontSize,
+                                    letterSpacing = style.letterSpacingSp.sp,
+                                    color = style.strokeColor,
+                                    drawStyle = Stroke(width = style.strokeWidthPx, join = StrokeJoin.Round)
+                                ),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                        Text(
+                            text = word,
+                            style = TextStyle(
+                                fontFamily = style.fontFamily,
+                                fontWeight = fontWeight,
+                                fontStyle = fontStyle,
+                                fontSize = baseFontSize,
+                                letterSpacing = style.letterSpacingSp.sp,
+                                color = wordTextColor,
+                                shadow = if (isActive) null else shadow
+                            ),
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            }
+        } else {
+            val annotated = buildAnnotatedString {
+                words.forEachIndexed { idx, w ->
+                    val color = when {
+                        style.animation == SubtitleAnimType.KARAOKE && idx <= activeWordIdx -> style.highlightColor
+                        style.animation == SubtitleAnimType.POP && idx == activeWordIdx -> style.highlightColor
+                        else -> style.textColor
+                    }
+                    withStyle(SpanStyle(color = color)) {
+                        append(w)
+                    }
+                    if (idx < words.lastIndex) append(" ")
+                }
+            }
+
+            if (style.strokeColor != null && style.strokeWidthPx > 0f) {
+                Text(
+                    text = shownText,
+                    style = TextStyle(
+                        fontFamily = style.fontFamily,
+                        fontWeight = fontWeight,
+                        fontStyle = fontStyle,
+                        fontSize = baseFontSize,
+                        letterSpacing = style.letterSpacingSp.sp,
+                        color = style.strokeColor,
+                        drawStyle = Stroke(width = style.strokeWidthPx, join = StrokeJoin.Round)
+                    ),
+                    textAlign = TextAlign.Center
+                )
+            }
+
             Text(
-                text = shownText,
+                text = annotated,
                 style = TextStyle(
                     fontFamily = style.fontFamily,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = fontWeight,
+                    fontStyle = fontStyle,
                     fontSize = baseFontSize,
                     letterSpacing = style.letterSpacingSp.sp,
-                    color = style.strokeColor,
-                    drawStyle = Stroke(width = style.strokeWidthPx, join = StrokeJoin.Round)
+                    shadow = shadow
                 ),
                 textAlign = TextAlign.Center
             )
         }
-
-        Text(
-            text = annotated,
-            style = TextStyle(
-                fontFamily = style.fontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = baseFontSize,
-                letterSpacing = style.letterSpacingSp.sp,
-                shadow = shadow
-            ),
-            textAlign = TextAlign.Center
-        )
     }
 }
 

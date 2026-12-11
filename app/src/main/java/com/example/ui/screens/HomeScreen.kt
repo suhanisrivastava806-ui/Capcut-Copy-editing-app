@@ -31,13 +31,19 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.ColorLens
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.FilterCenterFocus
+import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.HighQuality
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.MovieCreation
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Subtitles
+import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.filled.VideoCall
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -79,6 +85,7 @@ import com.example.data.EditorTab
 import com.example.data.ExportResolution
 import com.example.data.FeatureCatalog
 import com.example.data.StudioSettings
+import com.example.data.SubtitleStylesCatalog
 import com.example.data.VideoProject
 import com.example.ui.editor.AllFeaturesSheet
 import java.text.SimpleDateFormat
@@ -136,7 +143,7 @@ fun HomeScreen(
                         onClick = { showAllFeatures = true },
                         modifier = Modifier.testTag("home_all_tools_button")
                     ) {
-                        Icon(Icons.Default.Apps, contentDescription = "200+ Features Directory")
+                        Icon(Icons.Default.Apps, contentDescription = "2000+ Features Directory")
                     }
                     IconButton(
                         onClick = { showSettings = true },
@@ -234,26 +241,90 @@ fun HomeScreen(
                     }
                 }
 
-                // Quick Launch Feature Pills
+                // Creator Studio AI Grid (inspired by modern AI video suites)
                 item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        QuickStudioPill(Icons.Default.Subtitles, "Auto Captions (54)") {
-                            onCreateBlank(EditorTab.SUBTITLES)
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            StudioHeroActionTile(
+                                title = "AI Captions",
+                                subtitle = "${SubtitleStylesCatalog.styles.size} Styles",
+                                icon = Icons.Default.ClosedCaption,
+                                badgeText = "New",
+                                gradient = listOf(Color(0xFF284366), Color(0xFF152033)),
+                                modifier = Modifier.weight(1.35f),
+                                onClick = {
+                                    if (projects.isNotEmpty()) {
+                                        onOpenProject(projects.first().id, EditorTab.SUBTITLES)
+                                    } else {
+                                        onCreateBlank(EditorTab.SUBTITLES)
+                                    }
+                                }
+                            )
+                            StudioHeroActionTile(
+                                title = "New Edit",
+                                subtitle = "4K Multi-Track",
+                                icon = Icons.Default.VideoCall,
+                                badgeText = null,
+                                gradient = listOf(Color(0xFF1D2940), Color(0xFF121826)),
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    pendingLaunchTab = EditorTab.TRANSFORM
+                                    multiMediaPicker.launch(
+                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)
+                                    )
+                                }
+                            )
                         }
-                        QuickStudioPill(Icons.Default.ColorLens, "AI Color Grade") {
-                            onCreateBlank(EditorTab.COLOR)
-                        }
-                        QuickStudioPill(Icons.Default.Layers, "PiP & Chroma Key") {
-                            onCreateBlank(EditorTab.PIP_MASK)
-                        }
-                        QuickStudioPill(Icons.Default.HighQuality, "4K Export") {
-                            onCreateBlank(EditorTab.TRANSFORM)
-                        }
-                        QuickStudioPill(Icons.Default.AutoAwesome, "200+ Tools") {
-                            showAllFeatures = true
+
+                        val gridTools = listOf(
+                            HomeToolTileSpec("AI Color", Icons.Default.ColorLens, "New", Color(0xFFE11D48)) {
+                                if (projects.isNotEmpty()) onOpenProject(projects.first().id, EditorTab.COLOR)
+                                else onCreateBlank(EditorTab.COLOR)
+                            },
+                            HomeToolTileSpec("Caption Translate", Icons.Default.Translate, null, null) {
+                                if (projects.isNotEmpty()) onOpenProject(projects.first().id, EditorTab.SUBTITLES)
+                                else onCreateBlank(EditorTab.SUBTITLES)
+                            },
+                            HomeToolTileSpec("Video Edit", Icons.Default.MovieCreation, null, null) {
+                                pendingLaunchTab = EditorTab.TRANSFORM
+                                multiMediaPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
+                            },
+                            HomeToolTileSpec("Image Edit", Icons.Default.Image, null, null) {
+                                pendingLaunchTab = EditorTab.TRANSFORM
+                                multiMediaPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                            },
+                            HomeToolTileSpec("PiP & Mask", Icons.Default.Layers, null, null) {
+                                if (projects.isNotEmpty()) onOpenProject(projects.first().id, EditorTab.PIP_MASK)
+                                else onCreateBlank(EditorTab.PIP_MASK)
+                            },
+                            HomeToolTileSpec("Chroma Key", Icons.Default.FilterCenterFocus, null, null) {
+                                if (projects.isNotEmpty()) onOpenProject(projects.first().id, EditorTab.CHROMA)
+                                else onCreateBlank(EditorTab.CHROMA)
+                            },
+                            HomeToolTileSpec("Voice FX", Icons.Default.GraphicEq, "New", Color(0xFFE11D48)) {
+                                if (projects.isNotEmpty()) onOpenProject(projects.first().id, EditorTab.AUDIO)
+                                else onCreateBlank(EditorTab.AUDIO)
+                            },
+                            HomeToolTileSpec("2000+ Tools", Icons.Default.Apps, null, null) {
+                                showAllFeatures = true
+                            }
+                        )
+
+                        gridTools.chunked(4).forEach { rowItems ->
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                rowItems.forEach { tile ->
+                                    HomeCompactToolTile(
+                                        spec = tile,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -382,26 +453,115 @@ fun HomeScreen(
     }
 }
 
+private data class HomeToolTileSpec(
+    val label: String,
+    val icon: ImageVector,
+    val badge: String?,
+    val badgeColor: Color?,
+    val onClick: () -> Unit
+)
+
 @Composable
-private fun QuickStudioPill(
+private fun StudioHeroActionTile(
+    title: String,
+    subtitle: String,
     icon: ImageVector,
-    label: String,
+    badgeText: String?,
+    gradient: List<Color>,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier
-            .clip(RoundedCornerShape(14.dp))
+    Box(
+        modifier = modifier
+            .height(92.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(Brush.linearGradient(gradient))
             .clickable(onClick = onClick)
+            .padding(12.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+        if (badgeText != null) {
+            Surface(
+                color = Color(0x33FFFFFF),
+                shape = RoundedCornerShape(999.dp),
+                modifier = Modifier.align(Alignment.TopEnd)
+            ) {
+                Text(
+                    text = badgeText,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                )
+            }
+        }
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier.fillMaxSize()
         ) {
-            Icon(icon, contentDescription = label, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+            Icon(icon, contentDescription = title, tint = Color.White, modifier = Modifier.size(26.dp))
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                color = Color.White,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.labelSmall,
+                color = Color(0xFFB8C4D8),
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeCompactToolTile(
+    spec: HomeToolTileSpec,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .height(82.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color(0xFF12151E))
+            .clickable(onClick = spec.onClick)
+            .padding(horizontal = 6.dp, vertical = 8.dp)
+    ) {
+        if (spec.badge != null) {
+            Surface(
+                color = spec.badgeColor ?: MaterialTheme.colorScheme.primary,
+                shape = RoundedCornerShape(999.dp),
+                modifier = Modifier.align(Alignment.TopEnd)
+            ) {
+                Text(
+                    text = spec.badge,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                )
+            }
+        }
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            Icon(spec.icon, contentDescription = spec.label, tint = Color.White, modifier = Modifier.size(22.dp))
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = spec.label,
+                style = MaterialTheme.typography.labelSmall,
+                color = Color(0xFFD2D8E6),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
         }
     }
 }

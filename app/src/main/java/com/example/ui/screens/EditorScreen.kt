@@ -10,6 +10,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -178,67 +179,113 @@ fun EditorScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.surface)
-                    .padding(horizontal = 6.dp, vertical = 4.dp)
+                    .padding(horizontal = 4.dp, vertical = 4.dp)
             ) {
                 IconButton(
                     onClick = {
                         viewModel.setPlayingExternal(false)
                         onNavigateBack()
                     },
-                    modifier = Modifier.testTag("editor_back_button")
+                    modifier = Modifier.size(40.dp).testTag("editor_back_button")
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to projects")
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back to projects",
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
 
-                Column(modifier = Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 4.dp)
+                ) {
                     Text(
                         text = project.title,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
                         maxLines = 1,
+                        softWrap = false,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Text(
-                        text = "${project.aspectRatio.label} • ${project.exportSettings.resolution.label}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-
-                Box {
-                    IconButton(onClick = { showAspectMenu = true }, modifier = Modifier.testTag("aspect_ratio_button")) {
-                        Icon(Icons.Default.AspectRatio, contentDescription = "Canvas aspect ratio")
-                    }
-                    DropdownMenu(expanded = showAspectMenu, onDismissRequest = { showAspectMenu = false }) {
-                        AspectRatioPreset.entries.forEach { ratio ->
-                            DropdownMenuItem(
-                                text = { Text(ratio.label) },
-                                onClick = {
-                                    viewModel.setAspectRatio(ratio)
-                                    showAspectMenu = false
-                                }
+                    Box {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .clickable { showAspectMenu = true }
+                                .padding(vertical = 2.dp, horizontal = 2.dp)
+                                .testTag("aspect_ratio_button")
+                        ) {
+                            Icon(
+                                Icons.Default.AspectRatio,
+                                contentDescription = "Canvas aspect ratio",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(12.dp)
                             )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "${project.aspectRatio.label} • ${project.exportSettings.resolution.label}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        DropdownMenu(expanded = showAspectMenu, onDismissRequest = { showAspectMenu = false }) {
+                            AspectRatioPreset.entries.forEach { ratio ->
+                                DropdownMenuItem(
+                                    text = { Text(ratio.label) },
+                                    onClick = {
+                                        viewModel.setAspectRatio(ratio)
+                                        showAspectMenu = false
+                                    }
+                                )
+                            }
                         }
                     }
                 }
 
-                IconButton(onClick = { viewModel.undo() }, enabled = canUndo, modifier = Modifier.testTag("undo_button")) {
-                    Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = "Undo")
+                IconButton(
+                    onClick = { viewModel.undo() },
+                    enabled = canUndo,
+                    modifier = Modifier.size(36.dp).testTag("undo_button")
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = "Undo", modifier = Modifier.size(18.dp))
                 }
-                IconButton(onClick = { viewModel.redo() }, enabled = canRedo, modifier = Modifier.testTag("redo_button")) {
-                    Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = "Redo")
+                IconButton(
+                    onClick = { viewModel.redo() },
+                    enabled = canRedo,
+                    modifier = Modifier.size(36.dp).testTag("redo_button")
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = "Redo", modifier = Modifier.size(18.dp))
                 }
-                IconButton(onClick = { showAllFeatures = true }, modifier = Modifier.testTag("editor_all_tools_button")) {
-                    Icon(Icons.Default.Apps, contentDescription = "200+ Features Directory")
+                IconButton(
+                    onClick = { showAllFeatures = true },
+                    modifier = Modifier.size(36.dp).testTag("editor_all_tools_button")
+                ) {
+                    Icon(Icons.Default.Apps, contentDescription = "2000+ Features Directory", modifier = Modifier.size(18.dp))
                 }
+                Spacer(modifier = Modifier.width(2.dp))
                 Button(
                     onClick = {
                         viewModel.resetExportState()
                         showExportSheet = true
                     },
                     shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.padding(end = 6.dp).testTag("editor_export_button")
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                    modifier = Modifier
+                        .height(34.dp)
+                        .padding(end = 4.dp)
+                        .testTag("editor_export_button")
                 ) {
-                    Text(stringResource(R.string.export_video), style = MaterialTheme.typography.labelMedium)
+                    Text(
+                        stringResource(R.string.export_video),
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        softWrap = false
+                    )
                 }
             }
 
@@ -261,7 +308,7 @@ fun EditorScreen(
                 onImportClick = {
                     mainMediaPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
                 },
-                modifier = Modifier.weight(0.38f)
+                modifier = Modifier.weight(0.34f)
             )
 
             // 3. Precision Transport Bar
@@ -357,7 +404,7 @@ fun EditorScreen(
             // 5. Contextual Pro Inspector Panel
             Box(
                 modifier = Modifier
-                    .weight(0.32f)
+                    .weight(0.39f)
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.surfaceContainerLow)
             ) {
